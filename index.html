@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherVoice AI</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #101a36, #273c75, #4776a8);
+            color: white;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        header {
+            text-align: center;
+            margin: 20px 0 30px;
+        }
+
+        header h1 {
+            font-size: 38px;
+            color: #8ee8ff;
+        }
+
+        header p {
+            color: #d2e8ff;
+            margin-top: 10px;
+        }
+
+        .search {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 14px 18px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #65d8ed;
+            color: #10203d;
+            transition: .2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #a1f1ff;
+        }
+
+        .voice-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .weather-card {
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .2);
+            border-radius: 22px;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(15px);
+        }
+
+        .city {
+            font-size: 28px;
+        }
+
+        .weather-icon {
+            font-size: 75px;
+            margin: 15px;
+        }
+
+        .temperature {
+            font-size: 65px;
+            font-weight: bold;
+            color: #8ee8ff;
+        }
+
+        .description {
+            font-size: 20px;
+            margin: 10px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .detail {
+            background: rgba(255, 255, 255, .12);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .detail h3 {
+            color: #8ee8ff;
+            margin-bottom: 10px;
+        }
+
+        .detail p {
+            font-size: 20px;
+        }
+
+        #status {
+            text-align: center;
+            margin: 18px;
+            color: #c5edff;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #cbd8ed;
+            font-size: 13px;
+        }
+
+        @media(max-width:600px) {
+            .search {
+                flex-direction: column;
+            }
+
+            .details {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 29px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>🌦️ WeatherVoice AI</h1>
+            <p>Your Smart Voice-Based Weather Assistant</p>
+        </header>
+
+        <div class="search">
+            <input id="cityInput" type="text" placeholder="Enter city name...">
+
+            <button onclick="searchWeather()">Search</button>
+        </div>
+
+        <div class="voice-buttons">
+            <button onclick="startVoice()">🎤 Speak City</button>
+            <button onclick="getLocation()">📍 My Location</button>
+            <button onclick="speakWeather()">🔊 Voice Report</button>
+            <button onclick="stopVoice()">⏹ Stop Voice</button>
+        </div>
+
+        <div id="status">Search a city to get live weather information.</div>
+
+        <div class="weather-card">
+
+            <h2 class="city" id="city">Weather Dashboard</h2>
+
+            <div class="weather-icon" id="icon">🌤️</div>
+
+            <div class="temperature" id="temp">--°C</div>
+
+            <div class="description" id="description">
+                Waiting for weather data...
+            </div>
+
+            <div class="details">
+
+                <div class="detail">
+                    <h3>🌡️ Feels Like</h3>
+                    <p id="feels">--°C</p>
+                </div>
+
+                <div class="detail">
+                    <h3>💧 Humidity</h3>
+                    <p id="humidity">--%</p>
+                </div>
+
+                <div class="detail">
+                    <h3>💨 Wind Speed</h3>
+                    <p id="wind">-- km/h</p>
+                </div>
+
+            </div>
+        </div>
+
+        <footer>
+            WeatherVoice AI | Powered by Open-Meteo Weather Data
+        </footer>
+
+    </div>
+
+    <script>
+
+        let report = "";
+
+        function weatherInfo(code) {
+            const weather = {
+                0: ["Clear Sky", "☀️"],
+                1: ["Mainly Clear", "🌤️"],
+                2: ["Partly Cloudy", "⛅"],
+                3: ["Overcast", "☁️"],
+                45: ["Foggy", "🌫️"],
+                48: ["Depositing Rime Fog", "🌫️"],
+                51: ["Light Drizzle", "🌦️"],
+                53: ["Moderate Drizzle", "🌦️"],
+                55: ["Heavy Drizzle", "🌧️"],
+                61: ["Light Rain", "🌧️"],
+                63: ["Moderate Rain", "🌧️"],
+                65: ["Heavy Rain", "⛈️"],
+                71: ["Light Snow", "🌨️"],
+                73: ["Moderate Snow", "❄️"],
+                75: ["Heavy Snow", "❄️"],
+                80: ["Rain Showers", "🌦️"],
+                81: ["Moderate Showers", "🌧️"],
+                82: ["Heavy Showers", "⛈️"],
+                95: ["Thunderstorm", "⛈️"],
+                96: ["Thunderstorm with Hail", "⛈️"],
+                99: ["Heavy Thunderstorm", "⛈️"]
+            };
+
+            return weather[code] || ["Unknown Weather", "🌍"];
+        }
+
+        async function searchWeather() {
+            const city = document.getElementById("cityInput").value.trim();
+
+            if (!city) {
+                alert("Please enter a city name!");
+                return;
+            }
+
+            try {
+                document.getElementById("status").innerText =
+                    "Searching weather...";
+
+                const geoURL =
+                    "https://geocoding-api.open-meteo.com/v1/search?name="
+                    + encodeURIComponent(city) + "&count=1&language=en&format=json";
+
+                const geoResponse = await fetch(geoURL);
+                const geoData = await geoResponse.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error("City not found!");
+                }
+
+                const place = geoData.results[0];
+
+                await loadWeather(
+                    place.latitude,
+                    place.longitude,
+                    place.name + ", " + (place.country || "")
+                );
+
+            } catch (error) {
+                document.getElementById("status").innerText = error.message;
+            }
+        }
+
+        async function loadWeather(lat, lon, cityName) {
+
+            try {
+                document.getElementById("status").innerText =
+                    "Getting latest weather data...";
+
+                const url =
+                    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&timezone=auto`;
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error("Weather service unavailable.");
+                }
+
+                const data = await response.json();
+                const current = data.current;
+
+                const info = weatherInfo(current.weather_code);
+
+                document.getElementById("city").innerText = cityName;
+                document.getElementById("icon").innerText = info[1];
+
+                document.getElementById("temp").innerText =
+                    Math.round(current.temperature_2m) + "°C";
+
+                document.getElementById("description").innerText = info[0];
+
+                document.getElementById("feels").innerText =
+                    Math.round(current.apparent_temperature) + "°C";
+
+                document.getElementById("humidity").innerText =
+                    current.relative_humidity_2m + "%";
+
+                document.getElementById("wind").innerText =
+                    current.wind_speed_10m + " km/h";
+
+                report =
+                    `Weather report for ${cityName}. ` +
+                    `Current temperature is ${current.temperature_2m} degrees Celsius. ` +
+                    `Weather condition is ${info[0]}. ` +
+                    `Feels like temperature is ${current.apparent_temperature} degrees. ` +
+                    `Humidity is ${current.relative_humidity_2m} percent. ` +
+                    `Wind speed is ${current.wind_speed_10m} kilometers per hour.`;
+
+                document.getElementById("status").innerText =
+                    "Weather report updated successfully!";
+
+            } catch (error) {
+                document.getElementById("status").innerText =
+                    "Error: " + error.message;
+            }
+        }
+
+        function speakWeather() {
+
+            if (!report) {
+                alert("First search for a city!");
+                return;
+            }
+
+            if (!("speechSynthesis" in window)) {
+                alert("Voice reading is not supported in this browser.");
+                return;
+            }
+
+            speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(report);
+
+            speech.lang = "en-IN";
+            speech.rate = 0.9;
+            speech.pitch = 1;
+
+            speechSynthesis.speak(speech);
+        }
+
+        function stopVoice() {
+            if ("speechSynthesis" in window) {
+                speechSynthesis.cancel();
+            }
+        }
+
+        function startVoice() {
+
+            const SpeechRecognition =
+                window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                alert("Voice search is not supported in this browser. Try Chrome.");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+
+            recognition.lang = "en-IN";
+            recognition.interimResults = false;
+
+            recognition.onstart = function () {
+                document.getElementById("status").innerText =
+                    "Listening... Speak a city name.";
+            };
+
+            recognition.onresult = function (event) {
+                const city = event.results[0][0].transcript;
+
+                document.getElementById("cityInput").value = city;
+
+                searchWeather();
+            };
+
+            recognition.onerror = function () {
+                document.getElementById("status").innerText =
+                    "Voice search failed. Please try again.";
+            };
+
+            recognition.start();
+        }
+
+        function getLocation() {
+
+            if (!navigator.geolocation) {
+                alert("Location is not supported.");
+                return;
+            }
+
+            document.getElementById("status").innerText =
+                "Getting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+                async function (position) {
+
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    await loadWeather(lat, lon, "Your Current Location");
+                },
+
+                function () {
+                    document.getElementById("status").innerText =
+                        "Location permission denied or unavailable.";
+                }
+            );
+        }
+
+        // Load default weather
+        window.onload = function () {
+            loadWeather(28.6139, 77.2090, "New Delhi, India");
+        };
+
+    </script>
+
+</body>
+
+</html>
